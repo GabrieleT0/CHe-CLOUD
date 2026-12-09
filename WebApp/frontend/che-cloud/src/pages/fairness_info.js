@@ -69,9 +69,17 @@ function FairnessInfo(){
                 sanitizedId = sanitizedId.replace(/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/g, "");
                 sanitizedId = sanitizedId.replace(/\s+/g, "");
                 const response = await axios.get(`${base_url}/CHe_cloud_data/fairness_data/${sanitizedId}`);
+                setFairnessData(response.data);
                 const responseOT = await axios.get(`${kghb_url}/fairness/fairness_over_time/${sanitizedId}`);
-                setFairnessData(response.data)
-                setFairnessOt(responseOT.data);
+                const history = responseOT.data;
+                const entries = Object.entries(history || {});
+                const records = Array.isArray(history) ? history
+                    : entries.every(([key]) => /^(0|[1-9]\d*)$/.test(key))
+                        ? entries.map(([, record]) => record)
+                        : [];
+                setFairnessOt(records.length > 0 && records.every(record =>
+                    record?.FAIRness && typeof record.FAIRness === 'object' && !Array.isArray(record.FAIRness)
+                ) ? records : false);
             } catch (error) {
             console.error("Error:",error)
             }
@@ -182,7 +190,9 @@ function FairnessInfo(){
             setShowExplanation(true);
         } catch (error) {
             console.error("Error fetching LLM explanation:", error);
-            setLlmExplanation("Failed to fetch explanation.");
+            setLlmExplanation({ llm_response: error.response?.status === 504
+                ? "The model took too long to respond. Try again."
+                : "Failed to fetch explanation." });
             setShowExplanation(true);
         } finally {
             setLoadingExplanation(false);
@@ -199,7 +209,9 @@ function FairnessInfo(){
             setShowExplanationOT(true);
         } catch (error) {
             console.error("Error fetching LLM explanation:", error);
-            setLlmExplanationOT("Failed to fetch explanation.");
+            setLlmExplanationOT({ llm_response: error.response?.status === 504
+                ? "The model took too long to respond. Try again."
+                : "Failed to fetch explanation." });
             setShowExplanationOT(true);
         } finally {
             setLoadingExplanationOT(false);
@@ -496,7 +508,8 @@ function FairnessInfo(){
                     <p className="text-center">Loading fairness data...</p>
                 )}
                     <div className="mt-5">
-                        <button className="btn btn-outline-secondary" onClick={fetchLlmExplanationOT}>
+                        <button className="btn btn-outline-secondary" onClick={fetchLlmExplanationOT}
+                            disabled={!fairness_ot || loadingExplanationOT}>
                             {loadingExplanationOT ? 'Loading explanation...' : '🧠 Explain the FAIR score over time'}
                         </button>
                     </div>

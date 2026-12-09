@@ -164,18 +164,32 @@ router.post('/llm_explain_fair', async (req, res) => {
     }
   } catch (err) {
     console.error("LLM error:", err);
+    if (err.name === 'TimeoutError') {
+      return res.status(504).json({ error: "LLM request timed out" });
+    }
     res.status(500).json({ error: "LLM processing failed" });
   }
 });
 
 router.post('/llm_explain_fairness_score_ot', async (req, res) => {
   try {
-    const fair_data = req.body;
-    if (!fair_data) return res.status(400).json({ error: "Missing input" });
+    const payload = req.body?.fair_data;
+    let history = payload;
+    if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      const entries = Object.entries(payload);
+      if (entries.every(([key]) => /^(0|[1-9]\d*)$/.test(key))) {
+        history = entries.map(([, entry]) => entry);
+      }
+    }
+    if (!Array.isArray(history) || history.length === 0 || history.some(entry =>
+      !entry?.FAIRness || typeof entry.FAIRness !== 'object' || Array.isArray(entry.FAIRness)
+    )) {
+      return res.status(400).json({ error: "Expected FAIR history records with FAIRness metrics" });
+    }
 
     const keysToKeep = ['FAIR score', 'F score', 'A score', 'I score', 'R score'];
 
-    fair_data.fair_data.forEach(entry => {
+    const scoreHistory = history.map(entry => {
       const remappedFAIRness = {};
       for (const key in entry.FAIRness) {
         const newKey = keyMapping[key] || key;
@@ -183,16 +197,7 @@ router.post('/llm_explain_fairness_score_ot', async (req, res) => {
           remappedFAIRness[newKey] = entry.FAIRness[key];
         }
       }
-      entry.FAIRness = remappedFAIRness;
-    });
-
-    fair_data.fair_data.forEach(entry => {
-      const remappedFAIRness = {};
-      for (const key in entry.FAIRness) {
-        const newKey = keyMapping[key] || key;
-        remappedFAIRness[newKey] = entry.FAIRness[key];
-      }
-      entry.FAIRness = remappedFAIRness;
+      return { ...entry, FAIRness: remappedFAIRness };
     });
 
     const llm = getLLMClient();
@@ -207,7 +212,7 @@ router.post('/llm_explain_fairness_score_ot', async (req, res) => {
     const chain = prompt.pipe(llm);
 
     const response = await chain.invoke({
-        fair_data: fair_data.fair_data,
+        fair_data: JSON.stringify(scoreHistory),
         fair_documentation: fairDocumentation
     });
 
@@ -221,6 +226,9 @@ router.post('/llm_explain_fairness_score_ot', async (req, res) => {
     }
   } catch (err) {
     console.error("LLM error:", err);
+    if (err.name === 'TimeoutError') {
+      return res.status(504).json({ error: "LLM request timed out" });
+    }
     res.status(500).json({ error: "LLM processing failed" });
   }
 });

@@ -47,6 +47,23 @@ function getLLMClient() {
         maxRetries: 0,
       });
 
+    case "openrouter": {
+      const timeout = Number(process.env.OPENROUTER_TIMEOUT_MS?.trim() || 55000);
+      if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 2147483647) {
+        throw new Error("OPENROUTER_TIMEOUT_MS must be a valid timeout in milliseconds");
+      }
+      return new ChatOpenAI({
+        temperature: temperature,
+        model,
+        apiKey: requireEnv("OPENROUTER_API_KEY"),
+        configuration: {
+          baseURL: "https://openrouter.ai/api/v1",
+        },
+        timeout,
+        maxRetries: 0,
+      });
+    }
+
     default:
       throw new Error(`Unsupported LLM provider: ${provider}`);
   }
