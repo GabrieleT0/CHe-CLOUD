@@ -175,3 +175,4 @@ gpt_results.json
 batch_job_results.jsonl
 .DS_Store
 WebApp/backend/CHe_cloud_data.json
+WebApp/backend/checloud_mongo_data
