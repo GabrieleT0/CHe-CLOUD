@@ -9,6 +9,10 @@ GEMINI_API_KEY=your_gemini_api_key_here
 OPENAI_API_KEY=your_openai_api_key_here
 LIGHTNING_API_KEY=your_lightning_api_key_here
 LIGHTNING_AI_BASE_URL=https://lightning.ai/api/v1/
-LLM_PROVIDER=gemini # gemini, openai, or lightning
+OPENROUTER_API_KEY=your_openrouter_api_key_here
+OPENROUTER_TIMEOUT_MS=55000
+# Supported providers: gemini, openai, lightning, openrouter
+LLM_PROVIDER=gemini
+# For OpenRouter, use the full model ID (for example, openai/gpt-4o-mini).
 LLM_MODEL=gemini-2.5-pro
 REPO_NAME=CHe-CLOUD
